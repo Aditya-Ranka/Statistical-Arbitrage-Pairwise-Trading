@@ -37,7 +37,7 @@ USE_MARKETCAP_PROXY = False  # fallback only; prefer corporate-action-adjusted c
 
 # ---------------------------------------------------------------- Stage A: cointegration selection
 COINT_ALPHA = 0.05      # Engle-Granger p-value threshold (MacKinnon, estimated-residual null)
-N_PAIRS = 50            # max pairs to NOMINATE per trading window (committed-capital slots)... Edited from 20 to 50
+N_PAIRS = 20            # max pairs to NOMINATE per trading window (committed-capital slots)
 
 # ---------------------------------------------------------------- Stage B: time-series verification
 ADF_ALPHA = 0.05        # ADF p-value threshold on the spread
