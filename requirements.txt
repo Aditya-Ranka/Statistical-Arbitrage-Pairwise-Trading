@@ -1,0 +1,7 @@
+# Core dependencies. Python 3.9+ (spec targets 3.11+; code is 3.9-compatible).
+pandas
+numpy
+statsmodels
+yfinance
+matplotlib
+pyarrow        # parquet caching for the data layer

@@ -1,0 +1,57 @@
+"""Central configuration.
+
+Every tunable parameter and path lives here. Logic modules import from this file
+so there are NO magic numbers in the logic. Change the market/universe/dates here
+in one place. Deterministic given the same cached data.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+# ---------------------------------------------------------------- paths
+ROOT = Path(__file__).resolve().parent.parent          # project root
+DATA_DIR = ROOT / "data"
+CACHE_DIR = DATA_DIR / "cache"
+OUTPUT_DIR = ROOT / "outputs"
+UNIVERSE_CSV = DATA_DIR / "universe.csv"
+
+# ---------------------------------------------------------------- study date range
+START_DATE = "2015-01-01"
+END_DATE = "2024-12-31"
+
+# ---------------------------------------------------------------- out-of-sample hold-out split
+# Walk-forward windows whose TRADING period starts BEFORE TRAIN_END form the TRAIN
+# (development) set; everything from TRAIN_END onward is the SEALED TEST set.
+# Discipline: tune all parameters on TRAIN only, then read the TEST result ONCE.
+# If you tweak anything after looking at TEST, the hold-out is burned.
+TRAIN_END = "2022-01-01"
+
+# ---------------------------------------------------------------- walk-forward windows (calendar months)
+FORMATION_M = 12        # formation period: estimate beta, mu_e, sigma_e, half-life here ONLY
+TRADING_M = 6           # trading period length AND the walk-forward step (non-overlapping)
+
+# ---------------------------------------------------------------- universe eligibility (RLF, simplified)
+MIN_PRICE = 5.0         # drop any stock priced below this in the formation window (e.g. Rs 5)
+MIN_DOLLAR_VOLUME = 0.0 # optional liquidity floor; 0.0 = OFF for the first run
+USE_MARKETCAP_PROXY = False  # fallback only; prefer corporate-action-adjusted close
+
+# ---------------------------------------------------------------- Stage A: cointegration selection
+COINT_ALPHA = 0.05      # Engle-Granger p-value threshold (MacKinnon, estimated-residual null)
+N_PAIRS = 50            # max pairs to NOMINATE per trading window (committed-capital slots)... Edited from 20 to 50
+
+# ---------------------------------------------------------------- Stage B: time-series verification
+ADF_ALPHA = 0.05        # ADF p-value threshold on the spread
+HL_MIN = 1.0            # reject half-life <= this (trading days) -- reverts implausibly fast / noise
+HL_MAX = 126.0          # reject half-life >= this (~ one 6-month trading window) -- too slow to round-trip
+
+# ---------------------------------------------------------------- trading rule (RLF, gross)
+ENTRY = 2.0             # open when |z| >= ENTRY
+EXIT = 0.0             # close when z crosses back through EXIT... what if exit was defined on a range and not exactly 0???
+
+# ---------------------------------------------------------------- accounting / annualization
+TRADING_DAYS_PER_YEAR = 252
+RISK_FREE = 0.0         # rf = 0 for Sharpe... should be 6.8% considering indian market as of 24 Jun 2026
+
+# ---------------------------------------------------------------- data source
+PRICE_FIELD = "Close"   # with AUTO_ADJUST=True this column is split+dividend adjusted
+AUTO_ADJUST = True
