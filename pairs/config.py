@@ -72,7 +72,7 @@ STOP_LOSS = 0.0        # OFF: TRAIN grid showed any stop fires on 50-82% of trad
 
 # ---------------------------------------------------------------- accounting / annualization
 TRADING_DAYS_PER_YEAR = 252
-RISK_FREE = 0.0         # rf = 0 for Sharpe... should be 6.8% considering indian market as of 24 Jun 2026
+RISK_FREE = 0.0         # rf = 0 for Sharpe
 
 # ---------------------------------------------------------------- data source
 PRICE_FIELD = "Close"   # with AUTO_ADJUST=True this column is split+dividend adjusted
