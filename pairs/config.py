@@ -17,7 +17,7 @@ UNIVERSE_CSV = DATA_DIR / "universe.csv"
 
 # ---------------------------------------------------------------- study date range
 START_DATE = "2015-01-01"
-END_DATE = "2024-12-31"
+END_DATE = "2026-05-31"
 
 # ---------------------------------------------------------------- out-of-sample hold-out split
 # Walk-forward windows whose TRADING period starts BEFORE TRAIN_END form the TRAIN
