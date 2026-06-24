@@ -45,8 +45,27 @@ HL_MIN = 1.0            # reject half-life <= this (trading days) -- reverts imp
 HL_MAX = 126.0          # reject half-life >= this (~ one 6-month trading window) -- too slow to round-trip
 
 # ---------------------------------------------------------------- trading rule (RLF, gross)
-ENTRY = 2.0             # open when |z| >= ENTRY
-EXIT = 0.0             # close when z crosses back through EXIT... what if exit was defined on a range and not exactly 0???
+ENTRY = 2.0             # open a position when |z| >= ENTRY  (z<=-2 -> long spread, z>=+2 -> short)
+
+# Exit policy (in z units). A long-spread position is entered at z <= -ENTRY and
+# profits as z rises back toward 0. A position closes on the FIRST trigger below,
+# otherwise it is force-closed at the end of the trading window.
+#
+#  (a)+(c) TAKE-PROFIT at a signed target EXIT_TP (measured on the mean side):
+#            long  closes when  z >= EXIT_TP ;   short closes when  z <= -EXIT_TP
+#          EXIT_TP =  0.0 -> exit exactly at the mean            (original behaviour)
+#          EXIT_TP = -0.5 -> (a) EXIT BAND: take profit BEFORE the mean -> shorter holds,
+#                            more completed round-trips, slightly less profit per trade
+#          EXIT_TP = +0.5 -> (c) OVERSHOOT: hold until the spread crosses PAST the mean
+#                            -> aims to capture mean-reversion overshoot
+#  (b) STOP-LOSS at |z| = STOP_LOSS  (0.0 = disabled; set > ENTRY, e.g. 3.0):
+#            long  closes when  z <= -STOP_LOSS ;  short closes when  z >= +STOP_LOSS
+#          caps the fat left tail of "diverge and never converge" trades.
+#
+# Defaults below reproduce the original exit-at-the-mean behaviour (the feature is
+# inert until you change these). Tune on TRAIN only.
+EXIT_TP = 0.0          # take-profit level (signed): <0 band/early, 0 mean, >0 overshoot
+STOP_LOSS = 0.0        # stop-loss |z| level; 0.0 = off
 
 # ---------------------------------------------------------------- accounting / annualization
 TRADING_DAYS_PER_YEAR = 252

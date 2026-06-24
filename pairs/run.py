@@ -160,7 +160,7 @@ def run():
             "date_range": [cfg.START_DATE, cfg.END_DATE],
             "formation_m": cfg.FORMATION_M, "trading_m": cfg.TRADING_M,
             "coint_alpha": cfg.COINT_ALPHA, "adf_alpha": cfg.ADF_ALPHA,
-            "entry": cfg.ENTRY, "exit": cfg.EXIT,
+            "entry": cfg.ENTRY, "exit_tp": cfg.EXIT_TP, "stop_loss": cfg.STOP_LOSS,
             "hl_min": cfg.HL_MIN, "hl_max": cfg.HL_MAX, "n_pairs": cfg.N_PAIRS,
             "min_price": cfg.MIN_PRICE,
         },
@@ -172,7 +172,7 @@ def run():
         json.dump(summary, fh, indent=2, default=str)
 
     print("[5/5] Done.\n")
-    _print_oos(summaries, diags_df, hit_rate)
+    _print_oos(summaries, diags_df, trades_df, hit_rate)
 
 
 def _plot_equity(com_eq, emp_eq):
@@ -197,7 +197,7 @@ def _plot_equity(com_eq, emp_eq):
     plt.close()
 
 
-def _print_oos(summaries, diags, hit_rate):
+def _print_oos(summaries, diags, trades_df, hit_rate):
     com, emp = summaries["committed"], summaries["employed"]
 
     def pct(x):
@@ -206,12 +206,19 @@ def _print_oos(summaries, diags, hit_rate):
     print("=" * 66)
     print("  OUT-OF-SAMPLE VALIDATION  (GROSS -- no costs, no taxes)")
     print("=" * 66)
+    print(f"  Exit policy: EXIT_TP={cfg.EXIT_TP}  STOP_LOSS={cfg.STOP_LOSS}  (ENTRY={cfg.ENTRY})")
     print(f"  Split at {cfg.TRAIN_END}:  TRAIN = develop/tune   TEST = sealed hold-out")
     if len(diags):
         for sp in ("train", "test"):
             d = diags[diags["split"] == sp]
-            print(f"    {sp:<5} funnel: candidates {len(d):>4} -> cointegrated "
-                  f"{int(d['cointegrated'].sum()):>3} -> nominated {int(d['nominated'].sum()):>3}")
+            line = (f"    {sp:<5} funnel: candidates {len(d):>4} -> cointegrated "
+                    f"{int(d['cointegrated'].sum()):>3} -> nominated {int(d['nominated'].sum()):>3}")
+            if len(trades_df):
+                t = trades_df[trades_df["split"] == sp]
+                if len(t):
+                    mix = t["exit_reason"].value_counts().to_dict()
+                    line += "  | exits: " + ", ".join(f"{k}={v}" for k, v in mix.items())
+            print(line)
     print("-" * 66)
     print(f"  {'metric':<24}{'TRAIN':>13}{'TEST':>13}{'FULL':>13}")
     print("-" * 66)

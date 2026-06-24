@@ -69,7 +69,9 @@ US tickers) and the dates in `pairs/config.py`. Everything is config-driven.
 | `N_PAIRS` | 20 | Max pairs nominated per window (committed-capital slots) |
 | `ADF_ALPHA` | 0.05 | ADF p-value threshold on spread (Stage B) |
 | `HL_MIN` / `HL_MAX` | 1 / 126 | Half-life band in trading days (Stage B) |
-| `ENTRY` / `EXIT` | 2.0 / 0.0 | Open at `|z|≥ENTRY`, close on cross through `EXIT` |
+| `ENTRY` | 2.0 | Open when `|z| ≥ ENTRY` |
+| `EXIT_TP` | 0.0 | Take-profit level (signed): `<0` = exit band/early, `0` = at the mean, `>0` = overshoot |
+| `STOP_LOSS` | 0.0 | Stop-loss `|z|` level; `0` = off (e.g. `3.0` caps "diverge-and-never-converge" trades) |
 
 No lookahead: `β, α, μe, σe` and the half-life are estimated on the **formation
 window only** and applied frozen to the trading window.

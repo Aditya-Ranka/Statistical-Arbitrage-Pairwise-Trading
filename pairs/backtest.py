@@ -9,8 +9,13 @@ Trading rule (RLF), applied in the trading window using FROZEN formation params
   - Open when |z_t| >= ENTRY:
         z_t <= -ENTRY : spread below equilibrium -> LONG spread  (long stock i, short beta*stock j)
         z_t >= +ENTRY : spread above equilibrium -> SHORT spread (short stock i, long beta*stock j)
-  - Close when z_t crosses back through EXIT (0). Multiple round trips allowed.
-  - Force-close any open position at the end of the trading window (mark to market).
+  - Close on the FIRST of:
+        take-profit: long when z >= EXIT_TP,  short when z <= -EXIT_TP
+                     (EXIT_TP < 0 = exit band/early; 0 = at the mean; > 0 = overshoot)
+        stop-loss:   long when z <= -STOP_LOSS, short when z >= +STOP_LOSS  (0 = off)
+    Multiple round trips allowed, but after any exit a new position only opens once z
+    has returned inside +/-ENTRY (prevents churn right after a stop-loss).
+  - Force-close any position still open at the end of the trading window (mark to market).
 
 Daily P&L of an open pair = position * (spread_t - spread_{t-1})   (RLF eq. 4-5),
 position in {+1, -1}. Because spread is on log prices, this is the long/short
@@ -30,7 +35,8 @@ from . import config as cfg
 # "split" (train/test) is appended by run.py per trade.
 TRADE_COLUMNS = [
     "pair", "sector", "direction", "open_date", "close_date",
-    "entry_z", "exit_z", "beta", "holding_days", "gross_return", "split",
+    "entry_z", "exit_z", "beta", "holding_days", "gross_return",
+    "exit_reason", "split",
 ]
 
 
@@ -46,6 +52,7 @@ class Trade:
     beta: float
     holding_days: int
     gross_return: float       # sum of daily spread-change P&L over the trade (log units)
+    exit_reason: str          # "take_profit", "stop_loss", or "force_close"
 
 
 def apply_costs(trades):
@@ -77,6 +84,26 @@ def make_windows(index: pd.DatetimeIndex):
     return windows
 
 
+def _exit_reason(pos, zk):
+    """Exit trigger for an open position, or None to stay open.
+
+    pos = +1 long spread (entered z <= -ENTRY), -1 short spread (entered z >= +ENTRY).
+    Stop-loss is checked before take-profit (they sit on opposite sides of the mean,
+    so at most one can fire on a given day). Force-close (window end) is the caller's job.
+    """
+    if pos == +1:                                       # long: profits as z rises to EXIT_TP
+        if cfg.STOP_LOSS > 0 and zk <= -cfg.STOP_LOSS:
+            return "stop_loss"
+        if zk >= cfg.EXIT_TP:
+            return "take_profit"
+    else:                                               # short: profits as z falls to -EXIT_TP
+        if cfg.STOP_LOSS > 0 and zk >= cfg.STOP_LOSS:
+            return "stop_loss"
+        if zk <= -cfg.EXIT_TP:
+            return "take_profit"
+    return None
+
+
 def trade_pair(fit, trade_prices):
     """Run the z-score rule for one nominated pair over the trading window.
 
@@ -93,6 +120,7 @@ def trade_pair(fit, trade_prices):
     pair_name = f"{ti}-{tj}"
 
     pos = 0                 # +1 long spread, -1 short spread, 0 flat
+    armed = True            # may we open? re-armed only after z returns inside the entry band
     entry_z = np.nan
     open_date = None
     cum_ret = 0.0
@@ -108,18 +136,24 @@ def trade_pair(fit, trade_prices):
 
         zk = float(z.iloc[k])
 
+        # Re-arm once the spread is back inside the entry band. This stops an immediate
+        # re-entry right after a stop-loss (when z is still beyond ENTRY) -- otherwise the
+        # pair would churn open->stop->open every day until the signal normalizes.
+        if abs(zk) < cfg.ENTRY:
+            armed = True
+
         # 2) act on today's z (open at most one round trip per state; no same-day flip)
         if pos == 0:
-            if zk <= -cfg.ENTRY:
-                pos, entry_z, open_date = +1, zk, d        # long spread
-            elif zk >= cfg.ENTRY:
-                pos, entry_z, open_date = -1, zk, d        # short spread
+            if armed and zk <= -cfg.ENTRY:
+                pos, entry_z, open_date, armed = +1, zk, d, False   # long spread
+            elif armed and zk >= cfg.ENTRY:
+                pos, entry_z, open_date, armed = -1, zk, d, False   # short spread
         else:
-            crossed = (pos == +1 and zk >= cfg.EXIT) or (pos == -1 and zk <= cfg.EXIT)
-            if crossed:
+            reason = _exit_reason(pos, zk)
+            if reason is not None:
                 trades.append(Trade(pair_name, fit.sector, pos, open_date, d,
                                     entry_z, zk, fit.beta,
-                                    int((d - open_date).days), cum_ret))
+                                    int((d - open_date).days), cum_ret, reason))
                 pos, entry_z, open_date, cum_ret = 0, np.nan, None, 0.0
 
     # force-close at the end of the trading window
@@ -127,6 +161,6 @@ def trade_pair(fit, trade_prices):
         d = dates[-1]
         trades.append(Trade(pair_name, fit.sector, pos, open_date, d,
                             entry_z, float(z.iloc[-1]), fit.beta,
-                            int((d - open_date).days), cum_ret))
+                            int((d - open_date).days), cum_ret, "force_close"))
 
     return trades, daily_pnl
