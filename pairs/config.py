@@ -64,8 +64,11 @@ ENTRY = 2.0             # open a position when |z| >= ENTRY  (z<=-2 -> long spre
 #
 # Defaults below reproduce the original exit-at-the-mean behaviour (the feature is
 # inert until you change these). Tune on TRAIN only.
-EXIT_TP = 0.0          # take-profit level (signed): <0 band/early, 0 mean, >0 overshoot
-STOP_LOSS = 0.0        # stop-loss |z| level; 0.0 = off
+EXIT_TP = -0.5         # take-profit band: exit ~0.5 sigma BEFORE the mean (chosen on TRAIN
+                       # via pairs.tune: best hit rate / fewest unconverged / fastest turnover,
+                       # Sharpe tied within noise vs exit-at-mean)
+STOP_LOSS = 0.0        # OFF: TRAIN grid showed any stop fires on 50-82% of trades and cuts
+                       # return ~6.3% -> <2% (stop-loss conflicts with mean reversion)
 
 # ---------------------------------------------------------------- accounting / annualization
 TRADING_DAYS_PER_YEAR = 252
