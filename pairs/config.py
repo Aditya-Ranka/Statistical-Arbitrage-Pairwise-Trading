@@ -32,7 +32,7 @@ TRADING_M = 6           # trading period length AND the walk-forward step (non-o
 
 # ---------------------------------------------------------------- universe eligibility (RLF, simplified)
 MIN_PRICE = 5.0         # drop any stock priced below this in the formation window (e.g. Rs 5)
-MIN_DOLLAR_VOLUME = 0.0 # optional liquidity floor; 0.0 = OFF for the first run
+MIN_TURNOVER = 0.0      # optional liquidity floor (Rs traded value/day); 0.0 = OFF for the first run
 USE_MARKETCAP_PROXY = False  # fallback only; prefer corporate-action-adjusted close
 
 # ---------------------------------------------------------------- Stage A: cointegration selection

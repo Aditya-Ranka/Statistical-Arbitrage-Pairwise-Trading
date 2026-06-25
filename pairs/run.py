@@ -211,13 +211,22 @@ def _print_oos(summaries, diags, trades_df, hit_rate):
     if len(diags):
         for sp in ("train", "test"):
             d = diags[diags["split"] == sp]
-            line = (f"    {sp:<5} funnel: candidates {len(d):>4} -> cointegrated "
+            if not len(d):
+                continue
+            # exact walk-forward trading span for this split + actual traded date range
+            w0, w1, nwin = d["trade_start"].min(), d["trade_end"].max(), d["window"].nunique()
+            period = f"    {sp.upper():<5} {w0} -> {w1}  ({nwin} windows)"
+            t = trades_df[trades_df["split"] == sp] if len(trades_df) else trades_df
+            if len(t):
+                o = pd.Timestamp(t["open_date"].min()).date()
+                c = pd.Timestamp(t["close_date"].max()).date()
+                period += f"  | traded {o} -> {c}"
+            print(period)
+            line = (f"          funnel: candidates {len(d):>4} -> cointegrated "
                     f"{int(d['cointegrated'].sum()):>3} -> nominated {int(d['nominated'].sum()):>3}")
-            if len(trades_df):
-                t = trades_df[trades_df["split"] == sp]
-                if len(t):
-                    mix = t["exit_reason"].value_counts().to_dict()
-                    line += "  | exits: " + ", ".join(f"{k}={v}" for k, v in mix.items())
+            if len(t):
+                mix = t["exit_reason"].value_counts().to_dict()
+                line += "  | exits: " + ", ".join(f"{k}={v}" for k, v in mix.items())
             print(line)
     print("-" * 66)
     print(f"  {'metric':<24}{'TRAIN':>13}{'TEST':>13}{'FULL':>13}")

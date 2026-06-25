@@ -19,7 +19,7 @@ Trading rule (RLF), applied in the trading window using FROZEN formation params
 
 Daily P&L of an open pair = position * (spread_t - spread_{t-1})   (RLF eq. 4-5),
 position in {+1, -1}. Because spread is on log prices, this is the long/short
-log-return differential of a beta-weighted, market-neutral $1 pair.
+log-return differential of a beta-weighted, market-neutral unit-notional (Rs 1) pair.
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ class Trade:
     entry_z: float
     exit_z: float
     beta: float
-    holding_days: int
+    holding_days: int         # trading bars held == bars over which P&L accrued (NOT calendar days)
     gross_return: float       # sum of daily spread-change P&L over the trade (log units)
     exit_reason: str          # "take_profit", "stop_loss", or "force_close"
 
@@ -123,6 +123,7 @@ def trade_pair(fit, trade_prices):
     armed = True            # may we open? re-armed only after z returns inside the entry band
     entry_z = np.nan
     open_date = None
+    open_k = -1             # bar index in `dates` where the current position was opened
     cum_ret = 0.0
 
     for k in range(len(dates)):
@@ -145,22 +146,23 @@ def trade_pair(fit, trade_prices):
         # 2) act on today's z (open at most one round trip per state; no same-day flip)
         if pos == 0:
             if armed and zk <= -cfg.ENTRY:
-                pos, entry_z, open_date, armed = +1, zk, d, False   # long spread
+                pos, entry_z, open_date, open_k, armed = +1, zk, d, k, False   # long spread
             elif armed and zk >= cfg.ENTRY:
-                pos, entry_z, open_date, armed = -1, zk, d, False   # short spread
+                pos, entry_z, open_date, open_k, armed = -1, zk, d, k, False   # short spread
         else:
             reason = _exit_reason(pos, zk)
             if reason is not None:
                 trades.append(Trade(pair_name, fit.sector, pos, open_date, d,
                                     entry_z, zk, fit.beta,
-                                    int((d - open_date).days), cum_ret, reason))
+                                    k - open_k, cum_ret, reason))
                 pos, entry_z, open_date, cum_ret = 0, np.nan, None, 0.0
 
-    # force-close at the end of the trading window
-    if pos != 0:
+    # force-close at the end of the trading window. Skip a position opened on the very
+    # last bar (open_k == last): it held 0 bars and accrued 0 P&L, so it is a non-trade.
+    if pos != 0 and open_k < len(dates) - 1:
         d = dates[-1]
         trades.append(Trade(pair_name, fit.sector, pos, open_date, d,
                             entry_z, float(z.iloc[-1]), fit.beta,
-                            int((d - open_date).days), cum_ret, "force_close"))
+                            (len(dates) - 1) - open_k, cum_ret, "force_close"))
 
     return trades, daily_pnl

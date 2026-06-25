@@ -48,7 +48,7 @@ def eligible_tickers(formation_prices: pd.DataFrame,
             continue
         if float(f.min()) < cfg.MIN_PRICE:
             continue
-        # MIN_DOLLAR_VOLUME hook is intentionally off (needs volume data); see config.
+        # MIN_TURNOVER hook is intentionally off (needs volume data); see config.
         elig.append(t)
     return elig
 
