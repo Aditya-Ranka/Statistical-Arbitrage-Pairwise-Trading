@@ -9,57 +9,236 @@ BANKBARODA.NS,Bank of Baroda,Banking
 PNB.NS,Punjab National Bank,Banking
 FEDERALBNK.NS,Federal Bank,Banking
 IDFCFIRSTB.NS,IDFC First Bank,Banking
+CANBK.NS,Canara Bank,Banking
+UNIONBANK.NS,Union Bank of India,Banking
+BANKINDIA.NS,Bank of India,Banking
+INDIANB.NS,Indian Bank,Banking
+AUBANK.NS,AU Small Finance Bank,Banking
+BANDHANBNK.NS,Bandhan Bank,Banking
+RBLBANK.NS,RBL Bank,Banking
+CUB.NS,City Union Bank,Banking
+KARURVYSYA.NS,Karur Vysya Bank,Banking
+MAHABANK.NS,Bank of Maharashtra,Banking
 TCS.NS,Tata Consultancy Services,IT
 INFY.NS,Infosys,IT
 WIPRO.NS,Wipro,IT
 HCLTECH.NS,HCL Technologies,IT
 TECHM.NS,Tech Mahindra,IT
 MPHASIS.NS,Mphasis,IT
-COFORGE.NS,Coforge,IT
 PERSISTENT.NS,Persistent Systems,IT
-RELIANCE.NS,Reliance Industries,Energy
-ONGC.NS,Oil & Natural Gas Corp,Energy
-IOC.NS,Indian Oil Corp,Energy
-BPCL.NS,Bharat Petroleum,Energy
-GAIL.NS,GAIL India,Energy
-HINDPETRO.NS,Hindustan Petroleum,Energy
+COFORGE.NS,Coforge,IT
+LTTS.NS,L&T Technology Services,IT
+OFSS.NS,Oracle Financial Services,IT
+TATAELXSI.NS,Tata Elxsi,IT
+BSOFT.NS,Birlasoft,IT
+CYIENT.NS,Cyient,IT
+KPITTECH.NS,KPIT Technologies,IT
+SONATSOFTW.NS,Sonata Software,IT
+INTELLECT.NS,Intellect Design,IT
+HINDUNILVR.NS,Hindustan Unilever,FMCG
+ITC.NS,ITC,FMCG
+NESTLEIND.NS,Nestle India,FMCG
+BRITANNIA.NS,Britannia,FMCG
+DABUR.NS,Dabur,FMCG
+MARICO.NS,Marico,FMCG
+GODREJCP.NS,Godrej Consumer,FMCG
+COLPAL.NS,Colgate Palmolive,FMCG
+TATACONSUM.NS,Tata Consumer,FMCG
+VBL.NS,Varun Beverages,FMCG
+UBL.NS,United Breweries,FMCG
+RADICO.NS,Radico Khaitan,FMCG
+EMAMILTD.NS,Emami,FMCG
+PGHH.NS,P&G Hygiene,FMCG
+SUNPHARMA.NS,Sun Pharma,Pharma
+DRREDDY.NS,Dr Reddy's,Pharma
+CIPLA.NS,Cipla,Pharma
+DIVISLAB.NS,Divi's Labs,Pharma
+LUPIN.NS,Lupin,Pharma
+AUROPHARMA.NS,Aurobindo Pharma,Pharma
+BIOCON.NS,Biocon,Pharma
+TORNTPHARM.NS,Torrent Pharma,Pharma
+ALKEM.NS,Alkem Labs,Pharma
+ZYDUSLIFE.NS,Zydus Lifesciences,Pharma
+GLENMARK.NS,Glenmark,Pharma
+LAURUSLABS.NS,Laurus Labs,Pharma
+IPCALAB.NS,Ipca Labs,Pharma
+AJANTPHARM.NS,Ajanta Pharma,Pharma
+NATCOPHARM.NS,Natco Pharma,Pharma
+GRANULES.NS,Granules India,Pharma
+ABBOTINDIA.NS,Abbott India,Pharma
+APOLLOHOSP.NS,Apollo Hospitals,Healthcare
+FORTIS.NS,Fortis Healthcare,Healthcare
+MAXHEALTH.NS,Max Healthcare,Healthcare
+NH.NS,Narayana Hrudayalaya,Healthcare
+LALPATHLAB.NS,Dr Lal PathLabs,Healthcare
+METROPOLIS.NS,Metropolis Healthcare,Healthcare
+SYNGENE.NS,Syngene,Healthcare
 MARUTI.NS,Maruti Suzuki,Auto
-TATAMOTORS.NS,Tata Motors,Auto
 M&M.NS,Mahindra & Mahindra,Auto
 BAJAJ-AUTO.NS,Bajaj Auto,Auto
 HEROMOTOCO.NS,Hero MotoCorp,Auto
 EICHERMOT.NS,Eicher Motors,Auto
 TVSMOTOR.NS,TVS Motor,Auto
 ASHOKLEY.NS,Ashok Leyland,Auto
-HINDUNILVR.NS,Hindustan Unilever,FMCG
-ITC.NS,ITC,FMCG
-NESTLEIND.NS,Nestle India,FMCG
-BRITANNIA.NS,Britannia Industries,FMCG
-DABUR.NS,Dabur India,FMCG
-MARICO.NS,Marico,FMCG
-GODREJCP.NS,Godrej Consumer,FMCG
-COLPAL.NS,Colgate-Palmolive India,FMCG
-TATACONSUM.NS,Tata Consumer Products,FMCG
-SUNPHARMA.NS,Sun Pharmaceutical,Pharma
-DRREDDY.NS,Dr Reddy's Laboratories,Pharma
-CIPLA.NS,Cipla,Pharma
-DIVISLAB.NS,Divi's Laboratories,Pharma
-AUROPHARMA.NS,Aurobindo Pharma,Pharma
-LUPIN.NS,Lupin,Pharma
-BIOCON.NS,Biocon,Pharma
-TORNTPHARM.NS,Torrent Pharmaceuticals,Pharma
+BOSCHLTD.NS,Bosch,AutoAncillary
+MOTHERSON.NS,Samvardhana Motherson,AutoAncillary
+BHARATFORG.NS,Bharat Forge,AutoAncillary
+MRF.NS,MRF,AutoAncillary
+APOLLOTYRE.NS,Apollo Tyres,AutoAncillary
+BALKRISIND.NS,Balkrishna Industries,AutoAncillary
+CEATLTD.NS,CEAT,AutoAncillary
+EXIDEIND.NS,Exide Industries,AutoAncillary
+SONACOMS.NS,Sona BLW,AutoAncillary
+UNOMINDA.NS,Uno Minda,AutoAncillary
+SUNDRMFAST.NS,Sundram Fasteners,AutoAncillary
+TIINDIA.NS,Tube Investments,AutoAncillary
 TATASTEEL.NS,Tata Steel,Metals
 JSWSTEEL.NS,JSW Steel,Metals
-HINDALCO.NS,Hindalco Industries,Metals
-JINDALSTEL.NS,Jindal Steel & Power,Metals
-SAIL.NS,Steel Authority of India,Metals
-NMDC.NS,NMDC,Metals
+HINDALCO.NS,Hindalco,Metals
 VEDL.NS,Vedanta,Metals
+JINDALSTEL.NS,Jindal Steel,Metals
+SAIL.NS,SAIL,Metals
+NMDC.NS,NMDC,Metals
+NATIONALUM.NS,NALCO,Metals
+HINDZINC.NS,Hindustan Zinc,Metals
+JSL.NS,Jindal Stainless,Metals
+APLAPOLLO.NS,APL Apollo Tubes,Metals
+RATNAMANI.NS,Ratnamani Metals,Metals
+RELIANCE.NS,Reliance Industries,Energy
+ONGC.NS,ONGC,Energy
+IOC.NS,Indian Oil,Energy
+BPCL.NS,BPCL,Energy
+HINDPETRO.NS,HPCL,Energy
+GAIL.NS,GAIL,Energy
+OIL.NS,Oil India,Energy
+PETRONET.NS,Petronet LNG,Energy
+IGL.NS,Indraprastha Gas,Energy
+MGL.NS,Mahanagar Gas,Energy
+GUJGASLTD.NS,Gujarat Gas,Energy
+ATGL.NS,Adani Total Gas,Energy
+NTPC.NS,NTPC,Power
+POWERGRID.NS,Power Grid,Power
+TATAPOWER.NS,Tata Power,Power
+ADANIPOWER.NS,Adani Power,Power
+JSWENERGY.NS,JSW Energy,Power
+NHPC.NS,NHPC,Power
+SJVN.NS,SJVN,Power
+TORNTPOWER.NS,Torrent Power,Power
+CESC.NS,CESC,Power
+NLCINDIA.NS,NLC India,Power
 ULTRACEMCO.NS,UltraTech Cement,Cement
 SHREECEM.NS,Shree Cement,Cement
 AMBUJACEM.NS,Ambuja Cements,Cement
 ACC.NS,ACC,Cement
-NTPC.NS,NTPC,Power
-POWERGRID.NS,Power Grid Corp,Power
-TATAPOWER.NS,Tata Power,Power
-NHPC.NS,NHPC,Power
+DALBHARAT.NS,Dalmia Bharat,Cement
+JKCEMENT.NS,JK Cement,Cement
+RAMCOCEM.NS,Ramco Cements,Cement
+JKLAKSHMI.NS,JK Lakshmi Cement,Cement
+INDIACEM.NS,India Cements,Cement
+BIRLACORPN.NS,Birla Corporation,Cement
+BAJFINANCE.NS,Bajaj Finance,NBFC
+BAJAJFINSV.NS,Bajaj Finserv,NBFC
+CHOLAFIN.NS,Cholamandalam,NBFC
+SHRIRAMFIN.NS,Shriram Finance,NBFC
+SBICARD.NS,SBI Cards,NBFC
+MUTHOOTFIN.NS,Muthoot Finance,NBFC
+LICHSGFIN.NS,LIC Housing Finance,NBFC
+PFC.NS,Power Finance Corp,NBFC
+RECLTD.NS,REC,NBFC
+M&MFIN.NS,M&M Financial,NBFC
+MANAPPURAM.NS,Manappuram Finance,NBFC
+ABCAPITAL.NS,Aditya Birla Capital,NBFC
+HDFCAMC.NS,HDFC AMC,NBFC
+SBILIFE.NS,SBI Life,Insurance
+HDFCLIFE.NS,HDFC Life,Insurance
+ICICIGI.NS,ICICI Lombard,Insurance
+ICICIPRULI.NS,ICICI Prudential Life,Insurance
+GICRE.NS,GIC Re,Insurance
+NIACL.NS,New India Assurance,Insurance
+MFSL.NS,Max Financial,Insurance
+BHARTIARTL.NS,Bharti Airtel,Telecom
+IDEA.NS,Vodafone Idea,Telecom
+INDUSTOWER.NS,Indus Towers,Telecom
+TATACOMM.NS,Tata Communications,Telecom
+HFCL.NS,HFCL,Telecom
+DLF.NS,DLF,Realty
+GODREJPROP.NS,Godrej Properties,Realty
+OBEROIRLTY.NS,Oberoi Realty,Realty
+PRESTIGE.NS,Prestige Estates,Realty
+PHOENIXLTD.NS,Phoenix Mills,Realty
+BRIGADE.NS,Brigade Enterprises,Realty
+SOBHA.NS,Sobha,Realty
+MAHLIFE.NS,Mahindra Lifespace,Realty
+PIDILITIND.NS,Pidilite,Chemicals
+SRF.NS,SRF,Chemicals
+UPL.NS,UPL,Chemicals
+PIIND.NS,PI Industries,Chemicals
+AARTIIND.NS,Aarti Industries,Chemicals
+DEEPAKNTR.NS,Deepak Nitrite,Chemicals
+ATUL.NS,Atul,Chemicals
+VINATIORGA.NS,Vinati Organics,Chemicals
+NAVINFLUOR.NS,Navin Fluorine,Chemicals
+TATACHEM.NS,Tata Chemicals,Chemicals
+GNFC.NS,GNFC,Chemicals
+FINEORG.NS,Fine Organic,Chemicals
+ALKYLAMINE.NS,Alkyl Amines,Chemicals
+ASIANPAINT.NS,Asian Paints,Paints
+BERGEPAINT.NS,Berger Paints,Paints
+KANSAINER.NS,Kansai Nerolac,Paints
+HAVELLS.NS,Havells,ConsumerDurables
+VOLTAS.NS,Voltas,ConsumerDurables
+CROMPTON.NS,Crompton Greaves,ConsumerDurables
+DIXON.NS,Dixon Technologies,ConsumerDurables
+BLUESTARCO.NS,Blue Star,ConsumerDurables
+WHIRLPOOL.NS,Whirlpool India,ConsumerDurables
+VGUARD.NS,V-Guard,ConsumerDurables
+POLYCAB.NS,Polycab,ConsumerDurables
+KEI.NS,KEI Industries,ConsumerDurables
+FINCABLES.NS,Finolex Cables,ConsumerDurables
+TITAN.NS,Titan,ConsumerDurables
+KAJARIACER.NS,Kajaria Ceramics,ConsumerDurables
+CERA.NS,Cera Sanitaryware,ConsumerDurables
+LT.NS,Larsen & Toubro,CapitalGoods
+SIEMENS.NS,Siemens,CapitalGoods
+ABB.NS,ABB India,CapitalGoods
+BHEL.NS,BHEL,CapitalGoods
+CUMMINSIND.NS,Cummins India,CapitalGoods
+THERMAX.NS,Thermax,CapitalGoods
+BEL.NS,Bharat Electronics,CapitalGoods
+HAL.NS,Hindustan Aeronautics,CapitalGoods
+BDL.NS,Bharat Dynamics,CapitalGoods
+MAZDOCK.NS,Mazagon Dock,CapitalGoods
+GRINDWELL.NS,Grindwell Norton,CapitalGoods
+SKFINDIA.NS,SKF India,CapitalGoods
+TIMKEN.NS,Timken India,CapitalGoods
+AIAENG.NS,AIA Engineering,CapitalGoods
+ADANIPORTS.NS,Adani Ports,Infrastructure
+GMRAIRPORT.NS,GMR Airports,Infrastructure
+IRB.NS,IRB Infrastructure,Infrastructure
+RVNL.NS,Rail Vikas Nigam,Infrastructure
+IRCON.NS,Ircon,Infrastructure
+NBCC.NS,NBCC,Infrastructure
+NCC.NS,NCC,Infrastructure
+KEC.NS,KEC International,Infrastructure
+KNRCON.NS,KNR Constructions,Infrastructure
+DMART.NS,Avenue Supermarts,Retail
+TRENT.NS,Trent,Retail
+ABFRL.NS,Aditya Birla Fashion,Retail
+PAGEIND.NS,Page Industries,Retail
+BATAINDIA.NS,Bata India,Retail
+RELAXO.NS,Relaxo Footwears,Retail
+VMART.NS,V-Mart Retail,Retail
+ZEEL.NS,Zee Entertainment,Media
+PVRINOX.NS,PVR Inox,Media
+SUNTV.NS,Sun TV,Media
+SAREGAMA.NS,Saregama,Media
+NAZARA.NS,Nazara Tech,Media
+COROMANDEL.NS,Coromandel International,Fertilizers
+CHAMBLFERT.NS,Chambal Fertilisers,Fertilizers
+GSFC.NS,GSFC,Fertilizers
+DEEPAKFERT.NS,Deepak Fertilisers,Fertilizers
+RCF.NS,Rashtriya Chemicals,Fertilizers
+BALRAMCHIN.NS,Balrampur Chini,Sugar
+TRIVENI.NS,Triveni Engineering,Sugar
+EIDPARRY.NS,EID Parry,Sugar
+DHAMPURSUG.NS,Dhampur Sugar,Sugar
