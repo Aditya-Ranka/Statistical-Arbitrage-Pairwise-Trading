@@ -38,6 +38,9 @@ class PairFit:
     sigma_e: float = float("nan") # formation spread std
     adf_p: float = float("nan")
     half_life: float = float("nan")
+    n_crossings: int = -1         # formation-spread mean-crossings (Stage-B fragility filter)
+    hurst: float = float("nan")   # Hurst exponent of the formation spread
+    beta_drift: float = float("nan")  # |beta_1sthalf - beta_2ndhalf| / |beta_full|
     cointegrated: bool = False
     verified: bool = False
     reject_reason: str = ""
@@ -80,6 +83,20 @@ def select(formation_prices, candidates) -> list:
         ols = sm.OLS(y2, X).fit()
         fit.alpha = float(ols.params[0])
         fit.beta = float(ols.params[1])
+
+        # beta stability: re-estimate the hedge ratio on each half of the
+        # formation window. A hedge ratio that drifts between halves is a
+        # relationship that is already breaking (fragility proxy, gated in verify).
+        half = len(y1) // 2
+        if half >= 2 and abs(fit.beta) > 1e-8:
+            def _slope(a, b):
+                return float(sm.OLS(a, sm.add_constant(b)).fit().params[1])
+            try:
+                b1 = _slope(y2[:half], y1[:half])
+                b2 = _slope(y2[half:], y1[half:])
+                fit.beta_drift = abs(b1 - b2) / abs(fit.beta)
+            except Exception:
+                fit.beta_drift = float("nan")
 
         spread = formation_prices[t_i].apply(np.log) - (
             fit.alpha + fit.beta * formation_prices[t_j].apply(np.log)

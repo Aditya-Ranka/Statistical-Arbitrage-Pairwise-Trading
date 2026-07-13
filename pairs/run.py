@@ -81,6 +81,8 @@ def run():
                 "pair": f"{f.t_i}-{f.t_j}", "sector": f.sector,
                 "coint_p": f.coint_p, "beta": f.beta, "ssd": f.ssd,
                 "adf_p": f.adf_p, "half_life": f.half_life,
+                "n_crossings": f.n_crossings, "hurst": f.hurst,
+                "beta_drift": f.beta_drift,
                 "cointegrated": f.cointegrated, "verified": f.verified,
                 "nominated": is_nom,
                 "decision": "nominated" if is_nom else (f.reject_reason or "not_top_n"),
@@ -90,7 +92,7 @@ def run():
         pnl_cols = {}
         traded_count = 0
         for f in nominated:
-            trades, daily_pnl = bt.trade_pair(f, tprices)
+            trades, daily_pnl = bt.trade_pair(f, fprices, tprices)
             trades = bt.apply_costs(trades)
             pnl_cols[f"{f.t_i}-{f.t_j}"] = daily_pnl
             if len(trades) > 0:
@@ -163,6 +165,8 @@ def run():
             "entry": cfg.ENTRY, "exit_tp": cfg.EXIT_TP, "stop_loss": cfg.STOP_LOSS,
             "hl_min": cfg.HL_MIN, "hl_max": cfg.HL_MAX, "n_pairs": cfg.N_PAIRS,
             "min_price": cfg.MIN_PRICE,
+            "signal_mode": cfg.SIGNAL_MODE,
+            "kalman_delta": cfg.KALMAN_DELTA, "roll_window": cfg.ROLL_WINDOW,
         },
         "train": {m: summaries[m]["train"][0] for m in ("committed", "employed")},
         "test": {m: summaries[m]["test"][0] for m in ("committed", "employed")},
@@ -206,6 +210,13 @@ def _print_oos(summaries, diags, trades_df, hit_rate):
     print("=" * 66)
     print("  OUT-OF-SAMPLE VALIDATION  (GROSS -- no costs, no taxes)")
     print("=" * 66)
+    if cfg.SIGNAL_MODE == "kalman_a":
+        print(f"  Signal: KALMAN-A innovation z=e/sqrt(Q)  (delta={cfg.KALMAN_DELTA})")
+    elif cfg.SIGNAL_MODE == "kalman_b":
+        print(f"  Signal: KALMAN-B live hedge ratio + rolling z "
+              f"(delta={cfg.KALMAN_DELTA}, roll_window={cfg.ROLL_WINDOW})")
+    else:
+        print("  Signal: STATIC frozen hedge ratio (formation OLS)")
     print(f"  Exit policy: EXIT_TP={cfg.EXIT_TP}  STOP_LOSS={cfg.STOP_LOSS}  (ENTRY={cfg.ENTRY})")
     print(f"  Split at {cfg.TRAIN_END}:  TRAIN = develop/tune   TEST = sealed hold-out")
     if len(diags):
