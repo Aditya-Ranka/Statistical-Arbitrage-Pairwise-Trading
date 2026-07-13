@@ -1,0 +1,4 @@
+Split,Sharpe,Ann. return,Hit rate,Max DD,Trades,Mean days held
+TRAIN,0.82,5.74%,68.31%,-9.19%,549,42.1
+TEST,0.96,5.81%,66.18%,-8.36%,343,45.9
+FULL,0.87,5.77%,67.49%,-9.19%,892,43.6

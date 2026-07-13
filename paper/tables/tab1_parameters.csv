@@ -1,0 +1,17 @@
+Parameter,Value
+Universe,"243 NSE stocks, 24 sectors"
+Study range,2015-01-01 to 2026-05-31
+Price field,"yfinance Close, auto-adjusted (splits + dividends)"
+Formation / trading window,"12 m / 6 m, non-overlapping walk-forward"
+Walk-forward windows,"20 (12 train, 8 test)"
+TRAIN/TEST split,trading windows starting >= 2022-01-01 are the sealed hold-out
+Min price (formation),Rs 5
+Cointegration gate,"Engle-Granger p < 0.05 (MacKinnon, same-sector pairs only)"
+Spread stationarity,ADF p < 0.05
+Half-life band,"(1, 126) trading days (AR(1)/OU fit)"
+Pairs per window (N_PAIRS),top 26 verified pairs by least SSD
+Entry threshold,|z| >= 2
+Take-profit (EXIT_TP),-0.5 (exit band 0.5 sigma before the mean)
+Stop-loss,off
+Signal mode,"static: formation-frozen OLS alpha/beta, mu, sigma"
+Costs,none (gross returns by design)
