@@ -349,7 +349,8 @@ def plot(df: pd.DataFrame, split: str, path: Path):
         # Accounting-basis changes: drops here are measurement, not ideas failing.
         for key, txt in (("lag1", "lag 1 from here"), ("gross", "per Rs gross from here"),
                          ("costs", "net of costs from here"),
-                         ("b1", "ROUND 2: residual book, all F&O names")):
+                         ("b1", "ROUND 2: residual book, all F&O names"),
+                         ("r3a", "ROUND 3: execution, sizing, filters")):
             hit = np.where(df["phase"].values == key)[0]
             if len(hit):
                 ax.axvline(x[hit[0]] - 0.5, color="#555555", lw=0.9, ls=":")

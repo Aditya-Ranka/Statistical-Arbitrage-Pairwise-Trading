@@ -64,7 +64,7 @@ def apply_costs(trades):
     return trades
 
 
-def trade_cost_rates(pos, beta):
+def trade_cost_rates(pos, beta, ti=None, tj=None):
     """Per-leg cost rates for one position. Returns (entry_or_exit_cost, roll_cost) as a
     fraction of the pair's capital basis.
 
@@ -76,9 +76,45 @@ def trade_cost_rates(pos, beta):
     scale = _basis_scale(beta)
     w_i, w_j = 1.0 * scale, abs(beta) * scale
     long_w, short_w = (w_i, w_j) if pos == +1 else (w_j, w_i)
-    side = (long_w * cfg.COST_CASH_BPS + short_w * cfg.COST_FUT_BPS) / 1e4
-    roll = short_w * 2.0 * cfg.COST_FUT_BPS / 1e4
+    long_t = ti if pos == +1 else tj
+    long_fut = cfg.LONG_VIA_FUTURES and long_t is not None and _is_fno(long_t)
+    long_bps = cfg.COST_FUT_BPS if long_fut else cfg.COST_CASH_BPS
+    side = (long_w * long_bps + short_w * cfg.COST_FUT_BPS) / 1e4
+    roll = (short_w + (long_w if long_fut else 0.0)) * 2.0 * cfg.COST_FUT_BPS / 1e4
     return side, roll
+
+
+def _is_fno(t):
+    global _FNO
+    if _FNO is None:
+        _FNO = set(pd.read_csv(cfg.FNO_CSV)["ticker"].astype(str).str.strip())
+    return t in _FNO
+
+
+def _news_days(fit, sub, relvol, form_prices):
+    """Boolean Series over trading dates: a leg moved > NEWS_FILTER_SIGMA formation sigmas
+    in one day on > NEWS_FILTER_RELVOL x its usual volume (Engelberg-Gao-Jagannathan: news
+    divergences don't converge). Uses only that day's data."""
+    out = pd.Series(False, index=sub.index)
+    for t in (fit.t_i, fit.t_j):
+        r = np.log(sub[t]).diff()
+        sd = np.log(form_prices[t]).diff().std() if form_prices is not None else r.std()
+        jump = (r.abs() / sd) > cfg.NEWS_FILTER_SIGMA
+        if relvol is not None and cfg.NEWS_FILTER_RELVOL > 0 and t in relvol.columns:
+            jump &= relvol[t].reindex(sub.index).fillna(0) > cfg.NEWS_FILTER_RELVOL
+        out |= jump.fillna(False)
+    return out
+
+
+def _peer_ok(peer, d, new):
+    """peer: DataFrame [div_i, div_j] of each leg's 5-day return minus its sector peers'.
+    Long spread (+1) bets i up / j down: require i lagged its peers or j led its peers."""
+    if d not in peer.index:
+        return True
+    di, dj = peer.at[d, "div_i"], peer.at[d, "div_j"]
+    if not np.isfinite(di) or not np.isfinite(dj):
+        return True
+    return (di < 0 or dj > 0) if new == +1 else (di > 0 or dj < 0)
 
 
 def _basis_scale(beta):
@@ -231,7 +267,8 @@ def _level(fit, spread):
     return pd.Series(mu, index=spread.index)
 
 
-def trade_pair(fit, trade_prices, trade_relvol=None, trade_regime_prob=None, form_prices=None):
+def trade_pair(fit, trade_prices, trade_relvol=None, trade_regime_prob=None, form_prices=None,
+               trade_opens=None, entry_gate=None):
     """Run the z-score rule for one nominated pair over the trading window.
 
     `trade_relvol` is an optional DataFrame of dV_t/<dV> (see pairs/volume.py). When given
@@ -245,6 +282,15 @@ def trade_pair(fit, trade_prices, trade_relvol=None, trade_regime_prob=None, for
     Other levers are read straight from config (all default off -> baseline reproduced):
     EXIT_MAX_DAYS, EXIT_MAX_HL_MULT, EXIT_NOPROG_DAYS, EXIT_CUSUM_H, EXIT_COOLDOWN,
     Z_SCALE, RETURN_BASIS, COST_*, REQUIRE_SHORTABLE, EXECUTION_LAG.
+
+    Round-3 hooks (all off by default; ADR-0030):
+      * fit.entry_override: per-pair entry threshold (OU-optimal levels, F1).
+      * trade_opens + cfg.FILL_AT_OPEN: fills at the next OPEN instead of the next close (D1).
+      * cfg.NEWS_FILTER_SIGMA: a divergence that contains a one-day leg move > k formation
+        sigmas on > NEWS_FILTER_RELVOL x volume is treated as news and not faded (C7a).
+      * cfg.PEER_CONFIRM: the leg we bet against must also have diverged from its sector
+        peers in the same direction (intra-industry confirmation, C5).
+      * entry_gate(ctx) -> bool: external veto, e.g. a walk-forward meta-label (C7b).
 
     Returns (list[Trade], daily_pnl pd.Series indexed by trading dates). daily_pnl is NET
     of costs when costs are on.
@@ -260,6 +306,13 @@ def trade_pair(fit, trade_prices, trade_relvol=None, trade_regime_prob=None, for
     scale = _basis_scale(fit.beta)
     costs_on = cfg.COST_CASH_BPS > 0 or cfg.COST_FUT_BPS > 0
     can_long, can_short = shortable_directions(ti, tj)
+    entry_thr = getattr(fit, "entry_override", None) or cfg.ENTRY
+    so = None
+    if cfg.FILL_AT_OPEN and trade_opens is not None:
+        osub = trade_opens[[ti, tj]].reindex(dates)
+        so = (np.log(osub[ti]) - (fit.alpha + fit.beta * np.log(osub[tj]))).fillna(spread)
+    news = _news_days(fit, sub, trade_relvol, form_prices) if cfg.NEWS_FILTER_SIGMA > 0 else None
+    peer = getattr(fit, "peer_div", None) if cfg.PEER_CONFIRM else None
     if cfg.EXIT_CUSUM_H > 0:
         ou_a, ou_b, ou_sd = ou_params(fit.spread)
 
@@ -306,7 +359,7 @@ def trade_pair(fit, trade_prices, trade_relvol=None, trade_regime_prob=None, for
         # Re-arm once the spread is back inside the entry band. This stops an immediate
         # re-entry right after a stop-loss (when z is still beyond ENTRY) -- otherwise the
         # pair would churn open->stop->open every day until the signal normalizes.
-        if abs(zk) < cfg.ENTRY:
+        if abs(zk) < entry_thr:
             armed = True
 
         # Volume gate (A-L): refuse to fade a move made on abnormally heavy volume -- it is
@@ -319,15 +372,27 @@ def trade_pair(fit, trade_prices, trade_relvol=None, trade_regime_prob=None, for
         # 2) act on today's z (open at most one round trip per state; no same-day flip)
         if pos == 0:
             new = 0
-            if armed and not blocked and zk <= -cfg.ENTRY and can_long:
+            if armed and not blocked and zk <= -entry_thr and can_long:
                 new = +1                                                    # long spread
-            elif armed and not blocked and zk >= cfg.ENTRY and can_short:
+            elif armed and not blocked and zk >= entry_thr and can_short:
                 new = -1                                                    # short spread
+            if new != 0 and news is not None and news.iloc[max(0, k - lag - cfg.NEWS_LOOKBACK + 1):k - lag + 1].any():
+                new, armed = 0, False          # news-driven divergence: skip the whole episode
+            if new != 0 and peer is not None and not _peer_ok(peer, d, new):
+                new = 0                        # not confirmed against peers: defer
+            if new != 0 and entry_gate is not None and not entry_gate(
+                    {"fit": fit, "k": k, "lag": lag, "z": z, "zk": zk, "pos": new, "dates": dates,
+                     "spread": spread, "sub": sub}):
+                new, armed = 0, False
             if new != 0:
                 pos, entry_z, open_date, open_k, armed = new, zk, dates[k], k, False
                 cusum = 0.0
+                if so is not None:              # filled at today's open: earn open -> close
+                    adj = pos * (spread.iloc[k] - so.iloc[k]) * scale
+                    daily_pnl.iloc[k] += adj
+                    cum_ret += adj
                 if costs_on:
-                    side_cost, roll_cost = trade_cost_rates(pos, fit.beta)
+                    side_cost, roll_cost = trade_cost_rates(pos, fit.beta, ti, tj)
                     daily_pnl.iloc[k] -= side_cost
                     cum_cost = side_cost
         else:
@@ -335,6 +400,10 @@ def trade_pair(fit, trade_prices, trade_relvol=None, trade_regime_prob=None, for
             reason = _manage_exit(pos, zk, entry_z, held, reg, d, fit.half_life, cusum) \
                 or _exit_reason(pos, zk)
             if reason is not None:
+                if so is not None:              # exited at today's open, not its close
+                    adj = -pos * (spread.iloc[k] - so.iloc[k]) * scale
+                    daily_pnl.iloc[k] += adj
+                    cum_ret += adj
                 if costs_on:
                     daily_pnl.iloc[k] -= side_cost
                     cum_cost += side_cost

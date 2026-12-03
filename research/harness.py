@@ -79,7 +79,8 @@ def nominate(w, n_pairs=None, pool=None, rank=None):
     return cand[:n_pairs]
 
 
-def evaluate(prepared, split="train", n_pairs=None, pool=None, rank=None, weights=None):
+def evaluate(prepared, split="train", n_pairs=None, pool=None, rank=None, weights=None,
+             opens=None, entry_gate=None, fit_hook=None):
     """Committed-capital metrics for one split ("train" | "test" | "full")."""
     parts, trades = [], []
     for w in prepared:
@@ -91,13 +92,18 @@ def evaluate(prepared, split="train", n_pairs=None, pool=None, rank=None, weight
         wts = weights(nominated) if weights else np.ones(len(nominated))
         cols = {}
         for f, wt in zip(nominated, wts):
-            tr, dp = bt.trade_pair(f, w["tprices"], w["trelvol"], form_prices=w["fprices"])
+            if fit_hook is not None:
+                fit_hook(f, w)
+            gate = entry_gate(w) if entry_gate is not None else None
+            tr, dp = bt.trade_pair(f, w["tprices"], w["trelvol"], form_prices=w["fprices"],
+                                   trade_opens=opens, entry_gate=gate)
             cols[f"{f.t_i}-{f.t_j}"] = dp * wt
             for t in tr:
                 row = vars(t).copy()
                 row["split"] = w["split"]
                 row["half_life"] = f.half_life
                 row["window_start"] = w["trade_start"]
+                row["ssd"] = f.ssd
                 trades.append(row)
         parts.append(pd.DataFrame(cols).fillna(0.0).sum(axis=1) / len(nominated))
     daily = pd.concat(parts).sort_index() if parts else pd.Series(dtype=float)

@@ -92,13 +92,14 @@ Started 2026-12-04. Round 1 is archived in `docs/improvements-round1.md`: its ad
 | C2 | No-trade band × partial trading | combination (interaction) | #29, #31 | **tested** |
 | C3 | Dispersion/volatility conditioning of book size | combination (conditioning) | #3, #23, #24 | **tested** |
 | C4 | Blend of the pairs book with the breadth book, and pairs variants with each other | combination (blending) | §2.1 | **tested** |
-| C5 | Strip the industry-momentum component from pair divergences | combination (interaction) | #12, #25 | queued |
-| C6 | Volume-conditioned entries in the breadth book (A-L volume) | conditioning | #15 | queued |
-| C7 | Meta-label filter on breadth bets (divergence size, volume, sector move) | conditioning | #32, #13 | queued, guard against overfitting |
-| D1 | Next-open fills; overnight vs intraday residual split | execution / alpha | #26 | needs Open data |
-| D2 | Long side also via futures (whole universe is F&O) | cost | ADR-0020 | queued |
-| D3 | Lot-size-feasible version (integer lots, min ₹15 lakh) | realism | review | queued |
-| E1 | Firm-characteristic clusters for pairs/peer groups | selection | #10 | data needed |
+| C5 | Strip the industry-momentum component from pair divergences | combination (interaction) | #12, #25 | **tested r3: no effect** |
+| C6 | Volume-conditioned entries in the breadth book (A-L volume) | conditioning | #15 | **tested r3: works on TRAIN (control fails), dead after 2021** |
+| C7 | Meta-label / news filter on pair entries | conditioning | #32, #13 | **tested r3: news filter adopted in FINAL; meta-label rejected** |
+| D1 | Next-open fills; overnight vs intraday residual split | execution / alpha | #26 | **tested r3: day-TWAP fill adopted** |
+| D2 | Long side also via futures (whole universe is F&O) | cost | ADR-0020 | **tested r3: adopted (+0.02)** |
+| D3 | Book size / capacity (N_PAIRS sweep, ₹15 lakh lots) | realism | review | **tested r3: N=10 adopted** |
+| E1 | Return-correlation clusters for candidate pairs (price-only stand-in for firm characteristics) | selection | #10 | **tested r3, see §5** |
+| F1 | OU-optimal entry thresholds net of costs (Bertram; Leung–Li) | thresholds | ADR-0025 | **tested r3: rejected** |
 
 ## 4. Results
 
@@ -123,3 +124,35 @@ The VIX-gated residual book was pre-registered before any gated result was compu
 - High-VIX days do earn more (×1.6), but switching the book on and off costs more than that.
 - **Rejected. The breadth-reversal family is closed.** The forward monitor was removed: G1 failed on TRAIN, K1's decay is structural, and 126 days can't tell an edge from noise (Sharpe SE ≈ 1.4).
 - **Next research:** sources the post-2021 market hasn't competed away: next-open and intraday execution (D1), the overnight vs intraday split (#26), and divergences cleaned of firm news (C5, #12/#13/#22).
+
+## 5. Round 3 (2026-12-04): see ADR-0030 and CONCLUSION.md
+
+Everything below is judged on the 6-book TRAIN average, which must improve in both halves. The adopted round-1 book scores 0.695 (1.01 / 0.53).
+
+| test | result | verdict |
+|---|---|---|
+| D1 next-open fill | 0.847 (lag-0 reference 0.903) | passes; optimistic (relies on the opening print) |
+| D1 day-TWAP proxy fill √(O·C) | 0.776 | **adopted** |
+| D2 long leg via futures | 0.717 | **adopted** |
+| D3 N_PAIRS 6 / 10 / 15 / 20 / 26 | 1.00 / 1.03 / 0.82 / 0.76 / 0.70 | **N = 10 adopted** |
+| C7a news filter (4σ, 2× volume) | 0.820 alone (fails 2016–18); 1.417 inside the combination | **adopted inside FINAL** |
+| C7b walk-forward meta-label | 0.732 | rejected (inside noise) |
+| C5 peer confirmation | 0.697 | rejected |
+| F1 OU-optimal entries | 0.586 (2× trades) | rejected |
+| E1 correlation clusters (k = 20) | 0.542 (0.77 / 0.43) | rejected; sectors are the better prior |
+| Breadth: P&L split | overnight −2.19, intraday +3.28 (TRAIN gross) | finding: reversal is earned intraday |
+| Breadth: C6 volume + TWAP fill | TRAIN net 1.75; 2022–25 −0.01; fresh −1.11 | family stays closed |
+
+**FINAL = TWAP fill + long via futures + N = 10 + news filter.**
+
+| | TRAIN 6-book | 2022–25 (contaminated) | fresh Jun–Nov 2026 |
+|---|---|---|---|
+| Sharpe, net | **1.42** | 0.33 | 1.31 (9 trades) |
+| Sharpe, gross (TRAIN) | 1.79 | | |
+
+DSR is 0.95 over 291 trials.
+
+**Queue status:** every round-2 queue item has now been tested. Open directions all need data or time, not more TRAIN trials:
+1. Minute data for a real VWAP fill.
+2. A survivor-free universe.
+3. Forward paper trading of FINAL as frozen today; it needs 2–3 years to decide.

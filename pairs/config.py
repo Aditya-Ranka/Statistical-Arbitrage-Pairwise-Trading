@@ -151,3 +151,11 @@ RISK_FREE = 0.0         # rf = 0 for Sharpe
 # ---------------------------------------------------------------- data source
 PRICE_FIELD = "Close"   # with AUTO_ADJUST=True this column is split+dividend adjusted
 AUTO_ADJUST = True
+
+# ---- Round 3 levers (ADR-0030). All default OFF.
+FILL_AT_OPEN = False          # D1: fill at the next open (needs open prices passed in)
+LONG_VIA_FUTURES = False      # D2: long leg via futures when it is an F&O name
+NEWS_FILTER_SIGMA = 0.0       # C7a: skip divergences containing a one-day leg jump > k sigma ...
+NEWS_FILTER_RELVOL = 2.0      #      ... on relative volume > this (0 = ignore volume)
+NEWS_LOOKBACK = 3             #      days of the divergence inspected
+PEER_CONFIRM = False          # C5: require the divergence to show against sector peers too

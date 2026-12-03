@@ -1,0 +1,4 @@
+config,sharpe6,h16_18,h19_21,max_dd
+sector candidates (adopted),0.695,1.009,0.526,-0.0564
+correlation clusters k=20,0.542,0.768,0.431,-0.0305
+correlation clusters k=35 (not run: ~7 min/prepare; k=20 decided),,,,
