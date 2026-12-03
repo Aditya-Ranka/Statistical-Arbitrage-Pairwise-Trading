@@ -14,25 +14,41 @@ from __future__ import annotations
 
 import itertools
 
+import numpy as np
 import pandas as pd
 
 from . import backtest as bt
 from . import config as cfg
 from . import data as datamod
 from . import metrics as met
+from . import regime as reg
 from . import selection as sel
 from . import signal as sig
 from . import universe as uni
+from . import volume as vol
 
 
-def prepare_windows():
+def prepare_windows(with_volume=None, with_regime=None):
     """Run selection once per window; cache nominated pairs + trade prices + split.
 
     This is the expensive step (cointegration), and it does NOT depend on the exit
     parameters, so we do it a single time and reuse it across the whole grid.
+
+    `with_volume` loads the relative-volume frame for the A-L entry gate; `with_regime`
+    fits the per-pair Markov-switching model and caches each nominated pair's filtered
+    broken-prob series. Both default to whether their feature is currently on, so the
+    baseline stays reproducible from the price cache alone (no volume load, no MS-AR fits).
+    PASS with_volume=True / with_regime=True WHEN SWEEPING those levers: a sweep sets the
+    cfg threshold *after* this function runs, so the default would cache nothing and the
+    lever would never fire -- silently returning baseline numbers that look like a sweep.
     """
+    with_volume = (cfg.VW_MAX_REL_VOL > 0) if with_volume is None else with_volume
+    with_regime = (cfg.REGIME_EXIT_PROB > 0) if with_regime is None else with_regime
     universe = uni.load_universe()
     prices = datamod.load_prices(universe["ticker"].tolist(), cfg.START_DATE, cfg.END_DATE)
+    relvol = vol.relative_volume(
+        datamod.load_volumes(universe["ticker"].tolist(), cfg.START_DATE, cfg.END_DATE)) \
+        if with_volume else None
     prepared = []
     for fs, fe, ts, te in bt.make_windows(prices.index):
         fprices = prices[(prices.index >= fs) & (prices.index < fe)]
@@ -45,7 +61,19 @@ def prepare_windows():
             sig.verify(f)
         nominated = sorted([f for f in fits if f.verified], key=lambda f: f.ssd)[:cfg.N_PAIRS]
         split = "test" if pd.Timestamp(ts) >= pd.Timestamp(cfg.TRAIN_END) else "train"
-        prepared.append({"nominated": nominated, "tprices": tprices, "split": split})
+
+        tregime = None
+        if with_regime:
+            tregime = {}
+            for f in nominated:
+                sub = tprices[[f.t_i, f.t_j]].dropna()
+                tspread = np.log(sub[f.t_i]) - (f.alpha + f.beta * np.log(sub[f.t_j]))
+                tregime[f"{f.t_i}-{f.t_j}"] = reg.broken_prob(f.spread, tspread)
+
+        prepared.append({"nominated": nominated, "tprices": tprices, "split": split,
+                         "trelvol": relvol.reindex(tprices.index)
+                                    if relvol is not None else None,
+                         "tregime": tregime})
     return prepared
 
 
@@ -56,16 +84,19 @@ def evaluate(prepared, split):
         if w["split"] != split or not w["nominated"]:
             continue
         pnl_cols = {}
+        treg = w.get("tregime")
         for f in w["nominated"]:
-            tr, dp = bt.trade_pair(f, w["tprices"])
-            pnl_cols[f"{f.t_i}-{f.t_j}"] = dp
+            pname = f"{f.t_i}-{f.t_j}"
+            tr, dp = bt.trade_pair(f, w["tprices"], w.get("trelvol"),
+                                   treg.get(pname) if treg else None)
+            pnl_cols[pname] = dp
             trades.extend(vars(t) for t in tr)
         row_sum = pd.DataFrame(pnl_cols).fillna(0.0).sum(axis=1)
         daily_parts.append(row_sum / len(w["nominated"]))          # committed capital
     daily = pd.concat(daily_parts).sort_index() if daily_parts else pd.Series(dtype=float)
     tdf = pd.DataFrame(trades)
     s, _ = met.summarize(daily, tdf, tdf["pair"].nunique() if len(tdf) else 0, split)
-    s["hit_rate"] = float((tdf["gross_return"] > 0).mean()) if len(tdf) else 0.0
+    s["hit_rate"] = float((tdf["net_return"] > 0).mean()) if len(tdf) else 0.0
     if len(tdf):
         mix = tdf["exit_reason"].value_counts()
         s["force_close_pct"] = float(mix.get("force_close", 0) / len(tdf))

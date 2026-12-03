@@ -90,3 +90,26 @@ def select(formation_prices, candidates) -> list:
         fit.cointegrated = True
         fits.append(fit)
     return fits
+
+
+def mean_crossings(fit) -> int:
+    """Times the formation spread crossed its mean (Do & Faff 2010 'reversal frequency')."""
+    d = np.asarray(fit.spread, dtype=float) - fit.mu_e
+    return int((np.sign(d[1:]) != np.sign(d[:-1])).sum())
+
+
+def rank_verified(verified: list) -> list:
+    """Order verified pairs for nomination.
+
+    RANK_BY = "ssd": least SSD first (RLF; v1.0-paper).
+    RANK_BY = "ssd_crossings": sum of the SSD rank (ascending) and the mean-crossings rank
+    (descending), ties by SSD -- Do & Faff (2010) style (ADR-0026).
+    """
+    by_ssd = sorted(verified, key=lambda f: f.ssd)
+    if cfg.RANK_BY != "ssd_crossings" or not by_ssd:
+        return by_ssd
+    ssd_r = {id(f): i for i, f in enumerate(by_ssd)}
+    # ties in crossings broken by SSD so the order never depends on the input list order
+    cr_r = {id(f): i for i, f in enumerate(sorted(verified, key=lambda f: (-mean_crossings(f), f.ssd)))}
+    return sorted(verified, key=lambda f: (ssd_r[id(f)] + cr_r[id(f)], f.ssd))
+

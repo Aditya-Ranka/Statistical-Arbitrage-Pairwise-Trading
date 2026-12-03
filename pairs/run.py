@@ -15,15 +15,18 @@ import json
 import matplotlib
 matplotlib.use("Agg")              # headless backend (no display needed)
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 from . import backtest as bt
 from . import config as cfg
 from . import data as datamod
 from . import metrics as met
+from . import regime as regmod
 from . import selection as sel
 from . import signal as sig
 from . import universe as uni
+from . import volume as vol
 
 
 def _split_of(trade_start) -> str:
@@ -39,6 +42,9 @@ def run():
     print(f"[1/5] Loading adjusted prices: {len(tickers)} tickers, "
           f"{cfg.START_DATE} -> {cfg.END_DATE}")
     prices = datamod.load_prices(tickers, cfg.START_DATE, cfg.END_DATE)
+    volumes = datamod.load_volumes(tickers, cfg.START_DATE, cfg.END_DATE) \
+        if (cfg.VW_MAX_REL_VOL > 0 or cfg.PIT_TURNOVER_TOP_N > 0) else None
+    relvol = vol.relative_volume(volumes) if cfg.VW_MAX_REL_VOL > 0 else None
 
     windows = bt.make_windows(prices.index)
     n_test = sum(_split_of(ts) == "test" for _, _, ts, _ in windows)
@@ -61,14 +67,15 @@ def run():
             continue
 
         elig = uni.eligible_tickers(fprices, tprices, universe)
+        if cfg.PIT_TURNOVER_TOP_N > 0:
+            elig = uni.pit_turnover_filter(elig, fprices, volumes)
         candidates = uni.candidate_pairs(elig, universe)
 
         fits = sel.select(fprices, candidates)
         for fit in fits:
             sig.verify(fit)
 
-        verified = [f for f in fits if f.verified]
-        verified.sort(key=lambda f: f.ssd)             # RLF: rank by least SSD
+        verified = sel.rank_verified([f for f in fits if f.verified])   # RANK_BY (ADR-0026)
         nominated = verified[:cfg.N_PAIRS]
         nominated_ids = set(id(f) for f in nominated)
 
@@ -89,8 +96,14 @@ def run():
         # trade the nominated pairs
         pnl_cols = {}
         traded_count = 0
+        trelvol = relvol.reindex(tprices.index) if relvol is not None else None
         for f in nominated:
-            trades, daily_pnl = bt.trade_pair(f, tprices)
+            treg = None
+            if cfg.REGIME_EXIT_PROB > 0:
+                sub = tprices[[f.t_i, f.t_j]].dropna()
+                tspread = np.log(sub[f.t_i]) - (f.alpha + f.beta * np.log(sub[f.t_j]))
+                treg = regmod.broken_prob(f.spread, tspread)
+            trades, daily_pnl = bt.trade_pair(f, tprices, trelvol, treg, form_prices=fprices)
             trades = bt.apply_costs(trades)
             pnl_cols[f"{f.t_i}-{f.t_j}"] = daily_pnl
             if len(trades) > 0:
@@ -135,7 +148,7 @@ def run():
 
     def hit_rate(split):
         tdf = trades_df if split == "full" else trades_df[trades_df["split"] == split]
-        return float((tdf["gross_return"] > 0).mean()) if len(tdf) else 0.0
+        return float((tdf["net_return"] > 0).mean()) if len(tdf) else 0.0
 
     # -------------------------------------------------------------- write outputs
     print("[4/5] Writing outputs/ ...")
@@ -148,7 +161,7 @@ def run():
     _plot_equity(com_full_eq, emp_full_eq)
 
     summary = {
-        "provisional_gross_no_costs": True,
+        "provisional_gross_no_costs": not (cfg.COST_CASH_BPS > 0 or cfg.COST_FUT_BPS > 0),
         "out_of_sample": {
             "train_end": cfg.TRAIN_END,
             "note": "TEST is the sealed hold-out; tune on TRAIN only and read TEST once.",
@@ -160,9 +173,17 @@ def run():
             "date_range": [cfg.START_DATE, cfg.END_DATE],
             "formation_m": cfg.FORMATION_M, "trading_m": cfg.TRADING_M,
             "coint_alpha": cfg.COINT_ALPHA, "adf_alpha": cfg.ADF_ALPHA,
-            "entry": cfg.ENTRY, "exit_tp": cfg.EXIT_TP, "stop_loss": cfg.STOP_LOSS,
+            "entry": cfg.ENTRY, "execution_lag": cfg.EXECUTION_LAG, "exit_tp": cfg.EXIT_TP, "stop_loss": cfg.STOP_LOSS,
             "hl_min": cfg.HL_MIN, "hl_max": cfg.HL_MAX, "n_pairs": cfg.N_PAIRS,
             "min_price": cfg.MIN_PRICE,
+            "vw_max_rel_vol": cfg.VW_MAX_REL_VOL, "vw_vol_window": cfg.VW_VOL_WINDOW,
+            "exit_max_days": cfg.EXIT_MAX_DAYS, "exit_noprog_days": cfg.EXIT_NOPROG_DAYS,
+            "regime_exit_prob": cfg.REGIME_EXIT_PROB,
+            "rank_by": cfg.RANK_BY, "z_signal": cfg.Z_SIGNAL, "z_level": cfg.Z_LEVEL,
+            "z_level_halflife": cfg.Z_LEVEL_HALFLIFE, "return_basis": cfg.RETURN_BASIS,
+            "cost_cash_bps": cfg.COST_CASH_BPS, "cost_fut_bps": cfg.COST_FUT_BPS,
+            "fut_roll_days": cfg.FUT_ROLL_DAYS, "require_shortable": cfg.REQUIRE_SHORTABLE,
+            "pit_turnover_top_n": cfg.PIT_TURNOVER_TOP_N,
         },
         "train": {m: summaries[m]["train"][0] for m in ("committed", "employed")},
         "test": {m: summaries[m]["test"][0] for m in ("committed", "employed")},
@@ -204,9 +225,11 @@ def _print_oos(summaries, diags, trades_df, hit_rate):
         return f"{x * 100:6.2f}%"
 
     print("=" * 66)
-    print("  OUT-OF-SAMPLE VALIDATION  (GROSS -- no costs, no taxes)")
+    print("  OUT-OF-SAMPLE VALIDATION  " + ("(GROSS -- no costs, no taxes)" if (cfg.COST_CASH_BPS == 0 and cfg.COST_FUT_BPS == 0) else f"(NET of costs: cash {cfg.COST_CASH_BPS:g} bps, futures {cfg.COST_FUT_BPS:g} bps/side; no taxes)"))
     print("=" * 66)
     print(f"  Exit policy: EXIT_TP={cfg.EXIT_TP}  STOP_LOSS={cfg.STOP_LOSS}  (ENTRY={cfg.ENTRY})")
+    print(f"  Volume gate: VW_MAX_REL_VOL={cfg.VW_MAX_REL_VOL}"
+          f"{' (OFF)' if cfg.VW_MAX_REL_VOL <= 0 else f' over {cfg.VW_VOL_WINDOW}d median'}")
     print(f"  Split at {cfg.TRAIN_END}:  TRAIN = develop/tune   TEST = sealed hold-out")
     if len(diags):
         for sp in ("train", "test"):

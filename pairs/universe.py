@@ -65,3 +65,21 @@ def candidate_pairs(eligible: list, universe: pd.DataFrame) -> list:
         for a, b in combinations(sorted(members), 2):
             pairs.append((a, b, sector))
     return pairs
+
+
+def pit_turnover_filter(eligible: list, formation_prices: pd.DataFrame,
+                        formation_volumes: pd.DataFrame) -> list:
+    """Point-in-time size screen (ADR-0019): keep the PIT_TURNOVER_TOP_N eligible names with
+    the highest median daily traded value (close x volume) in the FORMATION window only.
+
+    The 243-name universe was picked by 2026 size, i.e. with hindsight. This keeps only names
+    that were already large *at the time*, removing look-ahead in size (but not missing dead
+    firms, which are absent from the cache altogether). Off when PIT_TURNOVER_TOP_N == 0.
+    """
+    if cfg.PIT_TURNOVER_TOP_N <= 0 or formation_volumes is None:
+        return eligible
+    cols = [t for t in eligible if t in formation_volumes.columns]
+    tv = (formation_prices[cols] * formation_volumes[cols].reindex(formation_prices.index)).median()
+    keep = set(tv.sort_values(ascending=False).index[:cfg.PIT_TURNOVER_TOP_N])
+    return [t for t in eligible if t in keep]
+

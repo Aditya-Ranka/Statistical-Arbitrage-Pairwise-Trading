@@ -53,8 +53,22 @@ def summarize(daily_returns: pd.Series, trades_df: pd.DataFrame,
         "sharpe": sharpe(daily_returns),
         "max_drawdown": max_drawdown(eq),
         "total_trades": int(len(trades_df)) if has_trades else 0,
-        "win_rate": float((trades_df["gross_return"] > 0).mean()) if has_trades else 0.0,
+        "win_rate": float((trades_df["net_return"] > 0).mean()) if has_trades else 0.0,
         "avg_holding_days": float(trades_df["holding_days"].mean()) if has_trades else 0.0,
         "pairs_traded": int(pairs_traded),
     }
     return summary, eq
+
+
+def vol_target(daily_returns: pd.Series) -> pd.Series:
+    """Scale the whole book to BOOK_VOL_TARGET annualized vol using trailing realized vol,
+    lagged one bar (no lookahead), leverage capped at BOOK_MAX_LEVERAGE (ADR-0025).
+    Identity when BOOK_VOL_TARGET == 0."""
+    if cfg.BOOK_VOL_TARGET <= 0 or len(daily_returns) == 0:
+        return daily_returns
+    r = daily_returns.fillna(0.0)
+    vol = r.rolling(cfg.BOOK_VOL_LOOKBACK, min_periods=20).std(ddof=1) \
+        * np.sqrt(cfg.TRADING_DAYS_PER_YEAR)
+    lev = (cfg.BOOK_VOL_TARGET / vol).shift(1).clip(upper=cfg.BOOK_MAX_LEVERAGE).fillna(1.0)
+    return r * lev
+

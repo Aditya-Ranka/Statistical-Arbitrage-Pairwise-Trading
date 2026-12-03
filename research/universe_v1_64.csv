@@ -1,0 +1,64 @@
+ticker,name,sector
+HDFCBANK.NS,HDFC Bank,Banking
+ICICIBANK.NS,ICICI Bank,Banking
+AXISBANK.NS,Axis Bank,Banking
+KOTAKBANK.NS,Kotak Mahindra Bank,Banking
+SBIN.NS,State Bank of India,Banking
+INDUSINDBK.NS,IndusInd Bank,Banking
+BANKBARODA.NS,Bank of Baroda,Banking
+PNB.NS,Punjab National Bank,Banking
+FEDERALBNK.NS,Federal Bank,Banking
+IDFCFIRSTB.NS,IDFC First Bank,Banking
+TCS.NS,Tata Consultancy Services,IT
+INFY.NS,Infosys,IT
+WIPRO.NS,Wipro,IT
+HCLTECH.NS,HCL Technologies,IT
+TECHM.NS,Tech Mahindra,IT
+MPHASIS.NS,Mphasis,IT
+COFORGE.NS,Coforge,IT
+PERSISTENT.NS,Persistent Systems,IT
+RELIANCE.NS,Reliance Industries,Energy
+ONGC.NS,Oil & Natural Gas Corp,Energy
+IOC.NS,Indian Oil Corp,Energy
+BPCL.NS,Bharat Petroleum,Energy
+GAIL.NS,GAIL India,Energy
+HINDPETRO.NS,Hindustan Petroleum,Energy
+MARUTI.NS,Maruti Suzuki,Auto
+M&M.NS,Mahindra & Mahindra,Auto
+BAJAJ-AUTO.NS,Bajaj Auto,Auto
+HEROMOTOCO.NS,Hero MotoCorp,Auto
+EICHERMOT.NS,Eicher Motors,Auto
+TVSMOTOR.NS,TVS Motor,Auto
+ASHOKLEY.NS,Ashok Leyland,Auto
+HINDUNILVR.NS,Hindustan Unilever,FMCG
+ITC.NS,ITC,FMCG
+NESTLEIND.NS,Nestle India,FMCG
+BRITANNIA.NS,Britannia Industries,FMCG
+DABUR.NS,Dabur India,FMCG
+MARICO.NS,Marico,FMCG
+GODREJCP.NS,Godrej Consumer,FMCG
+COLPAL.NS,Colgate-Palmolive India,FMCG
+TATACONSUM.NS,Tata Consumer Products,FMCG
+SUNPHARMA.NS,Sun Pharmaceutical,Pharma
+DRREDDY.NS,Dr Reddy's Laboratories,Pharma
+CIPLA.NS,Cipla,Pharma
+DIVISLAB.NS,Divi's Laboratories,Pharma
+AUROPHARMA.NS,Aurobindo Pharma,Pharma
+LUPIN.NS,Lupin,Pharma
+BIOCON.NS,Biocon,Pharma
+TORNTPHARM.NS,Torrent Pharmaceuticals,Pharma
+TATASTEEL.NS,Tata Steel,Metals
+JSWSTEEL.NS,JSW Steel,Metals
+HINDALCO.NS,Hindalco Industries,Metals
+JINDALSTEL.NS,Jindal Steel & Power,Metals
+SAIL.NS,Steel Authority of India,Metals
+NMDC.NS,NMDC,Metals
+VEDL.NS,Vedanta,Metals
+ULTRACEMCO.NS,UltraTech Cement,Cement
+SHREECEM.NS,Shree Cement,Cement
+AMBUJACEM.NS,Ambuja Cements,Cement
+ACC.NS,ACC,Cement
+NTPC.NS,NTPC,Power
+POWERGRID.NS,Power Grid Corp,Power
+TATAPOWER.NS,Tata Power,Power
+NHPC.NS,NHPC,Power

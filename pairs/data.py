@@ -20,10 +20,14 @@ import pandas as pd
 from . import config as cfg
 
 
-def _cache_base(start: str, end: str):
-    """Cache file path WITHOUT extension; format (.parquet or .csv) chosen at write time."""
+def _cache_base(start: str, end: str, kind: str = "prices"):
+    """Cache file path WITHOUT extension; format (.parquet or .csv) chosen at write time.
+
+    `kind` keeps prices and volumes in separate files, so adding one never invalidates
+    the other's cache.
+    """
     cfg.CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    return cfg.CACHE_DIR / f"prices_{start}_{end}"
+    return cfg.CACHE_DIR / f"{kind}_{start}_{end}"
 
 
 def _read_cache(base):
@@ -67,6 +71,46 @@ def load_prices(tickers, start: str = None, end: str = None) -> pd.DataFrame:
 
     _write_cache(prices, base)
     return prices
+
+
+def load_volumes(tickers, start: str = None, end: str = None) -> pd.DataFrame:
+    """Return a DataFrame of daily share volumes (index=dates, columns=tickers).
+
+    Cached separately from prices so that adding volume does NOT invalidate (and force
+    a re-download of) the existing price cache. Volume is raw share count and is NOT
+    adjusted for splits -- that is fine for the only use we have, the ratio
+    dV_t / <dV> (see pairs/volume.py), where a constant split factor cancels.
+    """
+    start = start or cfg.START_DATE
+    end = end or cfg.END_DATE
+    tickers = sorted(set(tickers))
+
+    base = _cache_base(start, end, kind="volumes")
+    cached = _read_cache(base)
+    if cached is not None and set(tickers).issubset(cached.columns):
+        return cached[tickers]
+
+    volumes = _download_volumes(tickers, start, end)
+    _write_cache(volumes, base)
+    return volumes
+
+
+def _download_volumes(tickers, start, end) -> pd.DataFrame:
+    import yfinance as yf
+
+    raw = yf.download(
+        tickers, start=start, end=end,
+        auto_adjust=cfg.AUTO_ADJUST, progress=False, group_by="column",
+    )
+    if isinstance(raw.columns, pd.MultiIndex):
+        vol = raw["Volume"].copy()
+    else:
+        vol = raw[["Volume"]].copy()
+        vol.columns = tickers
+
+    vol = vol.reindex(columns=tickers)
+    vol.index = pd.to_datetime(vol.index)
+    return vol.sort_index().dropna(how="all")
 
 
 def _download_adjusted(tickers, start, end) -> pd.DataFrame:
