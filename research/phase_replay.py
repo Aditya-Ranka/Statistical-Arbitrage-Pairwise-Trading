@@ -329,7 +329,7 @@ def plot(df: pd.DataFrame, split: str, path: Path):
     x = np.arange(1, len(df) + 1)
     base = adopted_path(df)
 
-    fig, axes = plt.subplots(3, 1, figsize=(26, 12), sharex=True)
+    fig, axes = plt.subplots(3, 1, figsize=(max(26, len(df) * 1.05), 12), sharex=True)
     for ax, (col, ylab, scale, fmt) in zip(axes, panels):
         by = np.array([b.get(col, np.nan) if len(b) else np.nan for b in base], float) * scale
         ax.step(x, by, where="post", color="#333333", lw=1.6, label="Adopted baseline")
@@ -346,6 +346,16 @@ def plot(df: pd.DataFrame, split: str, path: Path):
             ax.scatter(x[i], v, s=90, color=c, edgecolor="black", lw=0.6, zorder=3)
             ax.annotate(fmt.format(v), (x[i], v), textcoords="offset points",
                         xytext=(0, 8), ha="center", fontsize=8)
+        # Accounting-basis changes: drops here are measurement, not ideas failing.
+        for key, txt in (("lag1", "lag 1 from here"), ("gross", "per Rs gross from here"),
+                         ("costs", "net of costs from here"),
+                         ("b1", "ROUND 2: residual book, all F&O names")):
+            hit = np.where(df["phase"].values == key)[0]
+            if len(hit):
+                ax.axvline(x[hit[0]] - 0.5, color="#555555", lw=0.9, ls=":")
+                if col == "sharpe":
+                    ax.text(x[hit[0]] - 0.45, 0.02, txt, transform=ax.get_xaxis_transform(),
+                            fontsize=7.5, color="#555555", rotation=90, va="bottom")
         ax.set_ylabel(ylab)
         ax.grid(alpha=0.3)
     handles = [plt.Line2D([], [], marker="o", ls="", color=c, markeredgecolor="black",
@@ -353,12 +363,12 @@ def plot(df: pd.DataFrame, split: str, path: Path):
     handles.append(plt.Line2D([], [], color="#333333", lw=1.6, label="Adopted baseline"))
     axes[0].legend(handles=handles, loc="upper left", ncol=3, fontsize=9)
     axes[-1].set_xticks(x)
-    axes[-1].set_xticklabels(df["label_wrapped"], fontsize=7.5)
+    axes[-1].set_xticklabels(df["label_wrapped"], fontsize=7)
     scope = {"train": "TRAIN windows only (sealed TEST untouched)",
              "test": "TEST windows (only ideas whose TEST was already read)",
              "full": "FULL period (only ideas whose TEST was already read)"}[split]
     fig.suptitle(f"Project replay: one idea per phase, in chronological order — {scope}\n"
-                 "Phases 1–19 gross, 20–27 net of costs · committed capital · today's pipeline code", fontsize=12)
+                 "Dotted lines = accounting changes (lag 1 · per Rs gross · net of costs): drops there are measurement, not ideas failing · committed capital", fontsize=12)
     fig.tight_layout()
     fig.savefig(path, dpi=140)
     plt.close(fig)
@@ -379,6 +389,12 @@ def main():
         df = compute(a.split)
         df.to_csv(csv, index=False)
     df["label_wrapped"] = [p.label for p in PHASES]
+    extra = OUT_DIR / f"extra_phases_{a.split}.csv"     # round-2 phases (research/round2_phases.py)
+    if extra.exists():
+        ex = pd.read_csv(extra)
+        ex["label_wrapped"] = ex["label"].str.replace("|", "\n", regex=False)
+        ex["label"] = ex["label"].str.replace("|", " ", regex=False)
+        df = pd.concat([df, ex], ignore_index=True)
     png = OUT_DIR / f"phase_timeline_{a.split}.png"
     plot(df, a.split, png)
     show = df[["label", "status", "sharpe", "ann_return", "max_dd", "hit_rate", "trades"]]

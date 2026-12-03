@@ -1,4 +1,4 @@
-# Improvements: idea-by-idea review and test queue
+# Improvements, round 1 (archived 2026-12-04; superseded by /improvements.md)
 
 Written 2026-12-03. Each idea from the project is checked against the literature it came from, to see whether the way it was interpreted and applied did the original approach justice, and how it could be changed. The queue at the end orders the tests. We run them one at a time, with the same rule as before: **TRAIN only, write the hypothesis and diagnostic first, then the P&L, then record the result in an ADR.**
 
@@ -221,10 +221,13 @@ several levers would have looked different gross (e.g. the entry/exit grid is tu
 
 | | TRAIN | TEST (one read) | Fresh hold-out Jun–Nov 2026 |
 |---|---|---|---|
-| Sharpe | 0.74 | **0.24** | 0.58 (38 trades) |
+| Sharpe | 0.74 | **0.15–0.24** (see note) | 0.58 (38 trades) |
 | annualized | 2.39% | 0.58% | 2.17% |
 | max drawdown | −2.95% | −4.44% | −1.78% |
 
+- **TEST note:** the first read was 0.15. The crossings-rank tie-break was then fixed to match
+  the harness the TRAIN decisions used, which moved TEST to 0.24. Because the fix came after
+  reading TEST, report the range. TEST (also used by the attribution below) is now spent.
 - **Deflated Sharpe 0.51** with N ≈ 214 trials: the TRAIN Sharpe is about what the best of
   214 null configs would show. PSR vs 0 is 0.97, so the edge is likely positive, just
   not proven to be more than search.
@@ -235,13 +238,16 @@ several levers would have looked different gross (e.g. the entry/exit grid is tu
 ### What this round established
 
 1. **The paper's 0.87 Sharpe / 5.8% was mostly frictions.** Realistic execution, accounting,
-   shorting, costs and universe bring it to roughly 0.2–0.7 Sharpe and 0.5–2.4% a year,
-   below the ~6.8% Indian risk-free rate.
+   shorting, costs and universe bring it to roughly 0.2–0.7 Sharpe and 0.5–2.4% a year over
+   cash. (Corrected: this is roughly an excess return, so it is *not* "below the risk-free rate";
+   excess-return note: the model's P&L is close to an *excess* return — idle committed capital would earn ~rf in cash, and the futures short earns the futures premium (~rf on its notional), which spot returns leave out. So compare the Sharpe (rf = 0 on this P&L) with zero, not the annual return with the ~6.8% rf (improvements-review.md, Critical risk 1).)
 2. **The loss tail was a level problem, not a volatility problem.** The equilibrium mean drifts
    ~1.8σ between formation and trading; tracking it (β frozen) halves forced closes. Every
    exit-side patch (time stops, CUSUM, regime) was treating that symptom.
 3. **Timing luck is as large as any lever.** Single-book differences under ~0.3 Sharpe are not
    evidence; use the 6-book average.
-4. **Next, if continuing:** breadth rather than tuning — Avellaneda–Lee residual reversion
+4. **Review and corrections:** see `improvements-review.md` (excess-return framing, spent
+   TEST, lot-size capital floor, per-stock concentration, sensitivity cliffs).
+5. **Next, if continuing:** breadth rather than tuning — Avellaneda–Lee residual reversion
    across the whole F&O universe (many small bets instead of 26 pairs); then intraday/next-open
    fills (ADR-0016 note) and a point-in-time F&O list.
