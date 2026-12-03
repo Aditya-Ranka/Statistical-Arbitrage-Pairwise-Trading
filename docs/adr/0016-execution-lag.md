@@ -47,7 +47,8 @@ out-of-sample after the correction.
    day costs about the same again. If it were pure bid-ask bounce, the damage would stop at
    lag 1. A *steady* decline means a real part of the reversion happens in the first days
    after the divergence — being late forfeits it. Gross annualized at lag 1 (4.5%) is now
-   further below the ~6.8% Indian risk-free rate.
+   further below the ~6.8% Indian risk-free rate. (Corrected later: that comparison is wrong — the
+   model's P&L is close to an excess return; see ADR-0027 and improvements-review.md.)
 2. **Earlier decisions survive the correction.** At lag 1 the exit band still beats
    exit-at-mean (0.664 vs 0.560) and the 60-day time stop still adds ~+0.16 Sharpe
    (0.664 → 0.824). Relative rankings are robust; levels are not.

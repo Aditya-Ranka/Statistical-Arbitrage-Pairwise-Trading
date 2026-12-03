@@ -22,6 +22,9 @@ the start month, single-book Sharpe comparisons are mostly noise.
 2. Both adopted levers improve the *average* of the six books, and crossings ranking
    improves 6/6 books under PIT 200 — so they are not offset-0 artefacts. The EWMA level
    helped 5/6 (flat on book 2).
+3. **Caveat (review):** the six books overlap heavily — neighbouring offsets share most pairs
+   and dates — so "6/6 improved" is not six independent confirmations. It rules out a pure
+   offset-0 artefact; it does not multiply the evidence by six.
 
 **Decision.** The **6-book average** (an overlapping-portfolio, as in Jegadeesh–Titman) is the
 evaluation standard for future levers; single-book differences under ~0.3 Sharpe are not

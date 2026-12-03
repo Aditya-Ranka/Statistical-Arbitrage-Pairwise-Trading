@@ -10,7 +10,7 @@ Everything else as v1.0. Reproduce v1.0-paper with the overrides in
 
 | | TRAIN | TEST | FULL |
 |---|---|---|---|
-| Sharpe | 0.74 | **0.24** | 0.56 |
+| Sharpe | 0.74 | **0.24** (0.15 before the tie-break fix) | 0.56 |
 | annualized | 2.39% | 0.58% | 1.67% |
 | max drawdown | −2.95% | −4.44% | −4.44% |
 | hit rate (net) | 68.9% | 64.5% | 67.2% |
@@ -21,6 +21,13 @@ The edge does **not** hold up out of sample at a useful level.
 `pairs.run` and the research harness nominated slightly different pairs. Fixed — ties now go
 to SSD — and the TRAIN decisions were made on the harness, which already sorted by SSD.
 That ±0.09 swing from a tie-break is itself a fragility signal.)
+**This fix was made after reading TEST and moved TEST up**, so report TEST as **0.15–0.24**.
+Together with the attribution below (seven more configs on TEST), TEST is now spent: it can
+inform no further decision. Only Jun–Nov 2026 and later data is clean.
+
+Statistical scale: the standard error of an annualized Sharpe is ~0.41 on 6 years (TRAIN),
+~0.50 on 4 years (TEST) and ~1.4 on 6 months. TRAIN 0.74 vs TEST 0.24 is ~0.8 standard errors
+of the difference: neither a significant decay nor evidence of an edge.
 
 ## 2. Where TEST was lost (`research/test_attribution.py`, diagnostic, post-decision)
 
@@ -40,6 +47,9 @@ levers net to roughly zero on TEST (−0.14 then +0.33), versus +0.51 on TRAIN �
 clearly generalize, though they did not destroy value either.
 
 ## 3. Deflated Sharpe (Bailey & López de Prado 2014)
+
+(Robust to the trial count: DSR is 0.49–0.56 for N = 100–214, using all trials or net-of-cost
+trials only, and only 0.68 at N = 30.)
 
 TRAIN daily returns of the adopted config, N = 214 trials (134 rows of the improvement-test
 grids + ~80 earlier ADR configs), skew 2.27, kurtosis 43:
@@ -63,11 +73,25 @@ is consistent with anything from "no edge" to "good". The adopted config had the
 drawdown and halved forced closes (23.7% vs 49%), which is the mechanism the EWMA level was
 meant to deliver — that part replicates.
 
+## Not modelled (see improvements-review.md)
+
+- Futures carry/basis on the short leg (understates P&L) and risk-free interest on idle capital.
+- Short-term capital gains tax; margin and mark-to-market cash.
+- Lot sizes: minimum stock-futures contract ₹15 lakh (SEBI, Nov 2024), so a 26-pair book needs
+  several crore of gross exposure.
+- A cap on pairs per stock: four Bank of Baroda pairs across the 25 Oct 2017 PSU
+  recapitalisation made ~13% of TRAIN net P&L on one day.
+- Winners shrank in TEST (average take-profit +2.8% → +1.8%) while force-close losses stayed at
+  ~−5%: the edge per trade decayed, it is not just more failures.
+
 ## Conclusion
 
 After realistic execution, shorting, costs and universe, this GGR/RLF pairs strategy on NSE
-large caps earns roughly 0.5–2% a year at Sharpe ~0.2–0.7 depending on the period —
-**below the ~6.8% Indian risk-free rate** and not distinguishable from selection luck (DSR 0.5).
+large caps earns roughly 0.5–2% a year *over cash* at Sharpe ~0.2–0.7 depending on the period,
+and is not distinguishable from selection luck (DSR 0.5).
+
+*Correction (review, 2026-12-03):* an earlier version said this was "below the ~6.8% Indian
+risk-free rate". That compared the wrong things — excess-return note: the model's P&L is close to an *excess* return — idle committed capital would earn ~rf in cash, and the futures short earns the futures premium (~rf on its notional), which spot returns leave out. So compare the Sharpe (rf = 0 on this P&L) with zero, not the annual return with the ~6.8% rf (improvements-review.md, Critical risk 1). Futures carry is not yet modelled.
 It is a sound, honest research artefact, not a deployable strategy. The levers that did
 replicate *mechanically* (fewer runaway force-closes from the EWMA level) are the useful
 lessons; the next step that could change the verdict is breadth (Avellaneda–Lee residual

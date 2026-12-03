@@ -10,7 +10,11 @@
 - `REQUIRE_SHORTABLE = True`: a trade direction is allowed only if the leg it shorts is on
   the F&O list (`data/fno_stocks.csv`, 219 names from NSE `fo_mktlots.csv`, 2026-12-03).
   Gate the *direction*, not the pair: a pair with one F&O leg can still trade one way.
-  Caveat: this is today's F&O list, not point-in-time — itself mildly survivorship-biased.
+  Caveat: this is today's F&O list applied back to 2016, not point-in-time. Stocks enter and
+  leave F&O every year, so early windows mis-gate some directions both ways.
+  Capital floor (not modelled): since SEBI's Nov 2024 change the minimum stock-futures contract
+  is ₹15 lakh, so the short leg can't be sized below that; a 26-pair book needs several crore of
+  gross exposure, and a small account must run fewer pairs (more timing luck).
 - `PIT_TURNOVER_TOP_N = 200`: each window keeps the 200 names with the highest
   formation-window median turnover (close × volume), using formation data only.
 
@@ -38,3 +42,5 @@ pairs and simply skips infeasible trades — so it is the right implementation.
 **Status.** ADOPTED as realism corrections (not levers: they lower the number). PIT 200 was
 chosen because it is the loosest screen that still removes names that were illiquid at the
 time; tighter screens are noisy, not monotone, and were not chosen on their Sharpe.
+The non-monotone grid (200 → 0.59, 150 → 0.15, 100 → 0.29) means "PIT 200" is one draw of a
+noisy effect. The screen also only reorders 2026 survivors; dead firms are still missing.
